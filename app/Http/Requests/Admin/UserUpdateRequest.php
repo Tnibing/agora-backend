@@ -27,6 +27,8 @@ class UserUpdateRequest extends FormRequest
         return [
             'name' => 'string|max:255',
             'email' => 'email|unique:users,email,' . $this->id,
+            'password' => 'nullable|min:8|confirmed',
+            'role' => 'required|in:' . implode(',', \App\Enums\RoleEnum::values()),
         ];
     }
 
@@ -41,6 +43,7 @@ class UserUpdateRequest extends FormRequest
             'name' => 'nombre',
             'email' => 'correo electrónico',
             'password' => 'contraseña',
+            'role' => 'tipo de usuario',
         ];
     }
 
@@ -60,6 +63,9 @@ class UserUpdateRequest extends FormRequest
 
             'password.confirmed' => 'Las contraseñas no coinciden.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+
+            'role.required' => 'El tipo de usuario es obligatorio.',
+            'role.in' => 'El tipo de usuario no es válido.',
         ];
     }
 }

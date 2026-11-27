@@ -25,24 +25,29 @@ class CommentController extends Controller
         $comment = $this->commentService->createComment($data);
 
         return response()->json([
-            'message' => 'Comment created successfully',
+            'message' => 'Comentario publicado',
             'comment' => new CommentResource($comment->load('author', 'replies')),
         ], 201);
     }
 
-    public function update(UpdateCommentRequest $request): JsonResponse
+    public function update(UpdateCommentRequest $request, int $id): JsonResponse
     {
-        $data = $request->validated();
-
         $comment = $this->commentService->updateComment(
-            $data['comment_id'],
+            $id,
             Auth::id(),
-            $data['content']
+            $request->validated('content')
         );
 
         return response()->json([
-            'message' => 'Comment updated successfully',
+            'message' => 'Comentario actualizado',
             'comment' => new CommentResource($comment->load('author', 'replies')),
         ], 200);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $this->commentService->deleteComment($id, Auth::id());
+
+        return response()->json(['message' => 'Comentario eliminado']);
     }
 }

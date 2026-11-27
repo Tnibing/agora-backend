@@ -25,7 +25,7 @@ class UserController extends Controller
         );
 
         return response()->json([
-            'message' => 'User updated successfully',
+            'message' => 'Perfil actualizado',
             'user' => new UserResource($user),
         ]);
     }
@@ -35,19 +35,19 @@ class UserController extends Controller
         $user = $this->userService->create($request->validated());
 
         return response()->json([
-            'message' => 'User created successfully',
+            'message' => 'Cuenta creada',
             'user' => new UserResource($user),
             'token' => $user->createToken('api-token')->plainTextToken
         ], 201);
     }
 
-    public function show(int $id): JsonResponse
+    /**
+     * The authenticated user's own profile.
+     */
+    public function me(Request $request): JsonResponse
     {
-        $id = (int) $id;
-        $user = $this->userService->find($id);
-
         return response()->json([
-            'user' => new UserResource($user)
+            'user' => new UserResource($request->user()),
         ]);
     }
 
@@ -69,7 +69,7 @@ class UserController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Delete request created'
+            'message' => 'Solicitud de eliminación enviada'
         ]);
     }
 

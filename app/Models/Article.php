@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\ArticleHtml;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,6 +18,9 @@ class Article extends Model
     /**
      * The attributes that are mass assignable.
      *
+     * user_id is deliberately not fillable: the author is always set on the
+     * server (see ArticleCrudController), never taken from the request.
+     *
      * @var list<string>
      */
     protected $fillable = [
@@ -24,8 +29,17 @@ class Article extends Model
         'description_image_url',
         'main_image_url',
         'content',
-        'user_id',
     ];
+
+    protected function description(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => ArticleHtml::clean($value));
+    }
+
+    protected function content(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => ArticleHtml::clean($value));
+    }
 
     public function tags(): BelongsToMany
     {
@@ -37,26 +51,28 @@ class Article extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function getArticleDescriptionImageAttribute()
+    /**
+     * Public URL of the description image, or null when there is none.
+     */
+    public function getArticleDescriptionImageAttribute(): ?string
     {
-        if($this->description_image_url){
-            return Storage::disk('public')->url($this->description_image_url);
-        }
-
-        return Storage::disk('public')->url('images/article/no-image.png');
+        return $this->description_image_url
+            ? Storage::disk('public')->url($this->description_image_url)
+            : null;
     }
 
-    public function getArticleMainImageAttribute()
+    /**
+     * Public URL of the main image, or null when there is none.
+     */
+    public function getArticleMainImageAttribute(): ?string
     {
-        if($this->main_image_url){
-            return Storage::disk('public')->url($this->main_image_url);
-        }
-
-        return Storage::disk('public')->url('images/article/no-image.png');
+        return $this->main_image_url
+            ? Storage::disk('public')->url($this->main_image_url)
+            : null;
     }
 
     public function comments(): HasMany
     {
-        return $this->hasMany(Comment::class)->whereNull('parent_id');
+        return $this->hasMany(Comment::class)->whereNull('parent_id')->oldest();
     }
 }

@@ -4,15 +4,13 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
+/**
+ * Private view of a user: only returned to that same user
+ * (login, registration, their own profile).
+ */
 class UserResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
@@ -20,9 +18,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
-            'image' => $this->user_image_url
-                ? Storage::disk('public')->url($this->user_image_url)
-                : Storage::disk('public')->url('images/user/no-image.png'),
+            'image' => $this->user_image,
         ];
     }
 }

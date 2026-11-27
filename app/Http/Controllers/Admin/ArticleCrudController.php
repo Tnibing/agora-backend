@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\Admin\ArticleCreateRequest;
 use App\Http\Requests\Admin\ArticleUpdateRequest;
+use App\Models\Article;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 
@@ -30,6 +31,18 @@ class ArticleCrudController extends CrudController
         CRUD::setModel(\App\Models\Article::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/article');
         CRUD::setEntityNameStrings('noticia', 'noticias');
+
+        // Editors only work with the articles they wrote; admins with all.
+        if (! backpack_user()->isAdmin()) {
+            CRUD::addBaseClause('where', 'user_id', backpack_user()->id);
+        }
+
+        // Checked on every single entry (list buttons, show, edit, delete).
+        // Backpack's delete does not use the query above, so this is what
+        // really stops an editor from touching someone else's article.
+        CRUD::setAccessCondition(['show', 'update', 'delete'], function ($entry) {
+            return $entry instanceof Article && backpack_user()->can('manage', $entry);
+        });
     }
 
     /**
@@ -40,7 +53,7 @@ class ArticleCrudController extends CrudController
      */
     protected function setupListOperation()
     {
-        $this->crud->orderBy('created_at', 'asc');
+        $this->crud->orderBy('created_at', 'desc');
 
         $this->crud->with(['user', 'tags']);
 
@@ -66,35 +79,37 @@ class ArticleCrudController extends CrudController
         ;
 
         CRUD::column('user_id')
-            ->type('select')
+            ->type('closure')
             ->label('Autor')
-            ->entity('user')
-            ->attribute('name')
-            ->model('App\Models\User')
+            ->function(fn ($entry) => $entry->user?->name ?? 'Borrado')
         ;
 
         CRUD::column('tags')
             ->label('Categorías')
             ->type('closure')
             ->function(function($entry) {
-                return $entry->tags->map(function($tag) {
-                    $color = $tag->color ?? '#6c757d';
-                    return "<span class='badge' style='background-color: {$color};'>{$tag->name}</span>";
+                return $entry->tags->map(function ($tag) {
+                    $color = e($tag->color ?? '#6c757d');
+                    $name = e($tag->name);
+
+                    return "<span class='badge' style='background-color: {$color};'>{$name}</span>";
                 })->implode(' ');
             })
             ->escaped(false)
         ;
 
-        CRUD::filter('author')
-            ->type('select2')
-            ->label('Autor')
-            ->values(function () {
-                return \App\Models\User::where('role', 'editor')->orWhere('role', 'admin')->get()->keyBy('id')->pluck('name', 'id')->toArray();
-            })
-            ->whenActive(function($input) {
-                CRUD::addClause('where', 'user_id', $input);
-            })
-        ;
+        if (backpack_user()->isAdmin()) {
+            CRUD::filter('author')
+                ->type('select2')
+                ->label('Autor')
+                ->values(function () {
+                    return \App\Models\User::whereIn('role', ['editor', 'admin'])->pluck('name', 'id')->toArray();
+                })
+                ->whenActive(function ($input) {
+                    CRUD::addClause('where', 'user_id', $input);
+                })
+            ;
+        }
 
         CRUD::filter('title')
             ->type('text')
@@ -189,10 +204,11 @@ class ArticleCrudController extends CrudController
             'hint' => 'Seleccione una o varias categorías',
         ]);
 
-        CRUD::field('user_id')
-            ->type('hidden')
-            ->value(backpack_user()->id)
-        ;
+        // The author is always the logged-in user, set on the server.
+        // (It used to be a hidden form field, which anyone could change.)
+        Article::creating(function (Article $article) {
+            $article->user_id = backpack_user()->id;
+        });
     }
 
     /**

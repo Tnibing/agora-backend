@@ -19,4 +19,9 @@ class CommentService implements CommentServiceInterface
     {
         return $this->commentRepository->updateContent($commentId, $userId, $content);
     }
+
+    public function deleteComment(int $commentId, int $userId): void
+    {
+        $this->commentRepository->deleteOwn($commentId, $userId);
+    }
 }

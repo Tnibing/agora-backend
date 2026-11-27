@@ -25,11 +25,12 @@ class ArticleRepository implements ArticleRepositoryInterface
 
     public function indexByCategory(string $category)
     {
-        return Article::with(['user', 'tags', 'comments'])
+        // Exact match: with LIKE, "%" or "_" in the URL acted as wildcards.
+        return Article::with(['user', 'tags'])
             ->whereHas('tags', function ($query) use ($category) {
-                $query->where('name', 'LIKE', $category);
-        })
-        ->orderBy('created_at', 'desc')
-        ->get();
+                $query->where('name', $category);
+            })
+            ->orderBy('created_at', 'desc')
+            ->get();
     }
 }

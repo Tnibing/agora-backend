@@ -26,7 +26,7 @@ class TagUpdateRequest extends FormRequest
     {
         return [
             'name' => 'max:255|unique:tags,name,' . $this->id,
-            'color' => 'unique:tags,color,' . $this->id,
+            'color' => ['regex:/^#[0-9a-fA-F]{6}$/', 'unique:tags,color,' . $this->id],
         ];
     }
 
@@ -54,7 +54,8 @@ class TagUpdateRequest extends FormRequest
             'name.max' => 'La categoría no puede tener más de 255 caracteres.',
             'name.unique' => 'Ya existe una categoría con ese nombre.',
 
-            'color.unique' => 'Ese color ya está en uso.'
+            'color.unique' => 'Ese color ya está en uso.',
+            'color.regex' => 'El color debe tener el formato #RRGGBB.',
         ];
     }
 }

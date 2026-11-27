@@ -26,7 +26,7 @@ class TagCreateRequest extends FormRequest
     {
         return [
             'name' => 'required|max:255|unique:tags,name',
-            'color' => 'required|unique:tags,color',
+            'color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/', 'unique:tags,color'],
         ];
     }
 
@@ -56,7 +56,8 @@ class TagCreateRequest extends FormRequest
             'name.unique' => 'Ya existe una categoría con ese nombre.',
 
             'color.required' => 'El color de la categoría es obligatorio.',
-            'color.unique' => 'Ese color ya está en uso.'
+            'color.unique' => 'Ese color ya está en uso.',
+            'color.regex' => 'El color debe tener el formato #RRGGBB.',
         ];
     }
 }

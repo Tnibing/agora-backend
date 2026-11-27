@@ -29,6 +29,7 @@ class UserCreateRequest extends FormRequest
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:8|confirmed',
             'password_confirmation' => 'required',
+            'role' => 'required|in:' . implode(',', \App\Enums\RoleEnum::values()),
         ];
     }
 
@@ -43,6 +44,7 @@ class UserCreateRequest extends FormRequest
             'name' => 'nombre de usuario',
             'password' => 'contraseña',
             'password_confirmation' => 'confirmación de contraseña',
+            'role' => 'tipo de usuario',
             'email' => 'correo electrónico',
         ];
     }
@@ -67,6 +69,9 @@ class UserCreateRequest extends FormRequest
             'password.required' => 'La contraseña es obligatoria.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+
+            'role.required' => 'El tipo de usuario es obligatorio.',
+            'role.in' => 'El tipo de usuario no es válido.',
 
             'password_confirmation.required' => 'La confirmación de contraseña es obligatoria.',
         ];

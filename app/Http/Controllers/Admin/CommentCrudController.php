@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\RoleEnum;
-use App\Http\Requests\CommentRequest;
+use App\Models\Comment;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 
@@ -28,6 +28,18 @@ class CommentCrudController extends CrudController
         CRUD::setModel(\App\Models\Comment::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/comment');
         CRUD::setEntityNameStrings('comentario', 'comentarios');
+
+        // Editors moderate only the comments on their own articles.
+        if (! backpack_user()->isAdmin()) {
+            CRUD::addBaseClause('whereHas', 'article', function ($query) {
+                $query->where('user_id', backpack_user()->id);
+            });
+        }
+
+        CRUD::setAccessCondition(['show', 'delete'], function ($entry) {
+            return $entry instanceof Comment
+                && (backpack_user()->isAdmin() || $entry->article?->user_id === backpack_user()->id);
+        });
     }
 
     /**
@@ -38,7 +50,7 @@ class CommentCrudController extends CrudController
      */
     protected function setupListOperation()
     {
-        $this->crud->orderBy('created_at', 'asc');
+        $this->crud->orderBy('created_at', 'desc');
 
         $this->crud->with(['parent', 'author', 'article']);
 

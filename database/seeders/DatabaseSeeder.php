@@ -2,23 +2,41 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RoleEnum;
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    public const TEST_ADMIN_EMAIL = 'admin@example.com';
+
     /**
-     * Seed the application's database.
+     * Creates a temporary administrator with a random password, printed once.
+     *
+     * Hand it to the real administrator: they log in with it, create their own
+     * admin account in Panel → Usuarios, log in with that one and delete this
+     * test admin. (An admin cannot delete themselves, so it must be done from
+     * the new account.)
      */
     public function run(): void
     {
-        User::factory()->create([
-            'name' => 'Admin',
-            'email' => 'admin@example.com',
-            'password' => Hash::make('1234'),
-            'role' => 'admin',
+        if (User::where('email', self::TEST_ADMIN_EMAIL)->exists()) {
+            $this->command?->warn('El administrador de prueba ya existe: no se ha modificado.');
+
+            return;
+        }
+
+        $password = Str::password(16);
+
+        User::create([
+            'name' => 'Administrador de prueba',
+            'email' => self::TEST_ADMIN_EMAIL,
+            'password' => $password, // hashed by the User model
+            'role' => RoleEnum::ADMIN->value,
         ]);
+
+        $this->command?->info('Administrador de prueba creado: ' . self::TEST_ADMIN_EMAIL);
+        $this->command?->warn("Contraseña (guárdala, no se volverá a mostrar): {$password}");
     }
 }

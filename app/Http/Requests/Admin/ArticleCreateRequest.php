@@ -28,7 +28,6 @@ class ArticleCreateRequest extends FormRequest
             'title' => 'required|min:3|max:255|unique:articles,title',
             'description' => 'required|min:10',
             'content' => 'required|min:10',
-            'user_id' => 'required|exists:users,id',
         ];
     }
 

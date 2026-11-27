@@ -17,7 +17,7 @@ class AuthService implements AuthServiceInterface
 
         if (!$user || !Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'email' => ['El correo electrónico o la contraseña no son correctos.'],
             ]);
         }
 

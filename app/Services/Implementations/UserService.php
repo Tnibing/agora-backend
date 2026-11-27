@@ -2,11 +2,11 @@
 
 namespace App\Services\Implementations;
 
+use App\Enums\RoleEnum;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Contracts\UserServiceInterface;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 class UserService implements UserServiceInterface
@@ -15,7 +15,12 @@ class UserService implements UserServiceInterface
 
     public function updateAuthenticatedUser(int $userId, array $data): User
     {
-        if (isset($data['user_image_url']) && $data['user_image_url'] instanceof UploadedFile) {
+        // Only a real uploaded file can change the image; anything else is ignored.
+        if (array_key_exists('user_image_url', $data) && ! $data['user_image_url'] instanceof UploadedFile) {
+            unset($data['user_image_url']);
+        }
+
+        if (isset($data['user_image_url'])) {
 
             $user = $this->userRepository->find($userId);
 
@@ -23,11 +28,7 @@ class UserService implements UserServiceInterface
                 Storage::disk('public')->delete($user->user_image_url);
             }
 
-            $data['user_image_url'] = $data['user_image_url']->store('users', 'public');
-        }
-
-        if (isset($data['password'])) {
-            $data['password'] = Hash::make($data['password']);
+            $data['user_image_url'] = $data['user_image_url']->store('images/user', 'public');
         }
 
         return $this->userRepository->updateById($userId, $data);
@@ -35,6 +36,9 @@ class UserService implements UserServiceInterface
 
     public function create(array $data): User
     {
+        // Public sign-ups are always plain users, whatever the request says.
+        $data['role'] = RoleEnum::USER->value;
+
         if (isset($data['user_image'])) {
             $data['user_image_url'] = $data['user_image']
                 ->store('images/user', 'public');

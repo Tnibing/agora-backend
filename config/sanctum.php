@@ -47,7 +47,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // API tokens expire after 7 days by default (value in minutes).
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 7),
 
     /*
     |--------------------------------------------------------------------------

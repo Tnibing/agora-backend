@@ -20,7 +20,11 @@ use App\Services\Implementations\AuthService;
 use App\Services\Implementations\CommentService;
 use App\Services\Implementations\TagService;
 use App\Services\Implementations\UserService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -50,5 +54,15 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(UserServiceInterface::class, UserService::class);
         $this->app->bind(UserRepositoryInterface::class, UserRepository::class);
+
+        // 5 login attempts per minute for each email + IP pair.
+        RateLimiter::for('login', function (Request $request) {
+            return Limit::perMinute(5)->by(Str::lower((string) $request->input('email')).'|'.$request->ip());
+        });
+
+        // 10 new accounts per hour from the same IP.
+        RateLimiter::for('register', function (Request $request) {
+            return Limit::perHour(10)->by($request->ip());
+        });
     }
 }

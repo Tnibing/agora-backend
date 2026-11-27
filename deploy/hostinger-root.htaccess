@@ -1,0 +1,17 @@
+# ONLY if the API subdomain's folder cannot point directly at the project's public/ folder.
+# Copy this file as ".htaccess" into the project root (next to artisan, .env, app/...).
+# It sends every request into public/, so .env, vendor/, storage/... are never served.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Second line of defence: never serve dotfiles (.env, .git...) even if rewriting fails.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>

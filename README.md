@@ -1,61 +1,138 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Ágora Noticias — Backend (API + panel de administración)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 12 + Sanctum (API REST para la web pública) + Backpack 6 (panel de administración en `/admin`).
+La web pública (Vue) está en el repositorio `agora-frontend`.
 
-## About Laravel
+## Roles
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Rol | Web pública | Panel `/admin` |
+|---|---|---|
+| `user` | Leer, comentar, editar/borrar sus comentarios, gestionar su perfil | Sin acceso |
+| `editor` | Igual que `user` | **Solo sus propias noticias** (crear, ver, editar, borrar) y moderar los comentarios de sus noticias |
+| `admin` | Igual que `user` | Todo: usuarios, categorías, peticiones de eliminación, todas las noticias y comentarios |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+El autor de una noticia es siempre el usuario que la crea (se asigna en el servidor).
+Un administrador no puede borrarse ni quitarse el rol de administrador a sí mismo, y el
+**último administrador** nunca puede eliminarse ni perder el rol (lo impide el propio modelo `User`).
+Si se elimina a un editor o administrador, sus noticias se conservan y muestran «Borrado» como autor.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Sin servicio de correo
 
-## Learning Laravel
+La aplicación no envía correos: el email solo sirve para iniciar sesión. No hay recuperación de
+contraseña ni verificación de email. Si alguien olvida su contraseña, un administrador le asigna
+una nueva desde **Panel → Usuarios → Editar** (campo «Contraseña»). `MAIL_MAILER=log` puede quedarse así.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Primer administrador
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+`php artisan db:seed` crea un **administrador de prueba** (`admin@example.com`) con una contraseña
+aleatoria que se muestra **una sola vez** en la consola. Para entregar el sitio:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Da esas credenciales al administrador real.
+2. Inicia sesión en `/admin` con ellas y en **Usuarios → Añadir** crea su cuenta con el rol «Administrador».
+3. Cierra sesión, entra con la cuenta nueva y elimina el administrador de prueba.
+   (Un administrador no puede eliminarse a sí mismo, por eso se hace desde la cuenta nueva.)
 
-## Laravel Sponsors
+## Requisitos
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- PHP 8.2+ con `pdo_mysql`, `mbstring`, `dom`, `fileinfo`, `gd`
+- Composer, MySQL 8
+- Licencia de **Backpack PRO** (paquete de pago, se usa para filtros y el editor WYSIWYG).
+  Las credenciales van en `auth.json` (nunca se suben al repositorio). La versión instalada
+  está fijada en `composer.lock` (2.2.36); versiones posteriores necesitan renovar la licencia.
 
-### Premium Partners
+## Instalación (desarrollo)
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+cp .env.example .env          # y rellena DB_*
+composer install
+php artisan key:generate
+php artisan migrate --seed    # crea el administrador de prueba (muestra su contraseña)
+php artisan storage:link
+php artisan serve
+```
 
-## Contributing
+Con Docker (Laravel Sail, solo desarrollo): `./vendor/bin/sail up -d` y anteponer `./vendor/bin/sail` a los comandos.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Puesta en producción (Hostinger)
 
-## Code of Conduct
+Docker/Sail es solo para desarrollo. En Hostinger (plan con SSH: Premium, Business o Cloud):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+**Esquema:** la web pública en `tu-dominio.es` (repositorio `agora-frontend`) y esta API + panel en
+un subdominio, por ejemplo `api.tu-dominio.es`.
 
-## Security Vulnerabilities
+1. **hPanel → PHP:** versión 8.2 o superior, con `pdo_mysql`, `mbstring`, `dom`, `fileinfo`, `gd`, `intl`.
+2. **hPanel → Bases de datos MySQL:** crea la base de datos y el usuario. En Hostinger `DB_HOST` suele ser `localhost`.
+3. **hPanel → Dominios → Subdominios:** crea `api.tu-dominio.es`. Si puedes elegir su carpeta,
+   apúntala a la carpeta `public/` del proyecto. Si no, sube el proyecto entero a la carpeta del
+   subdominio y copia `deploy/hostinger-root.htaccess` como `.htaccess` en la raíz del proyecto
+   (redirige todo a `public/` y bloquea `.env`). Activa el **SSL** del subdominio.
+4. **Sube el código** (git clone por SSH o el gestor de archivos), sin `vendor/` ni `node_modules/`.
+5. **`.env`** en el servidor (a partir de `.env.example`):
+   ```
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://api.tu-dominio.es
+   FRONTEND_URL=https://tu-dominio.es
+   LOG_LEVEL=warning
+   DB_CONNECTION=mysql
+   DB_HOST=localhost
+   DB_DATABASE=...   DB_USERNAME=...   DB_PASSWORD=...
+   ```
+6. **Por SSH**, en la carpeta del proyecto:
+   ```bash
+   # Backpack PRO es privado: credenciales de tu licencia (se guardan fuera del proyecto)
+   composer config --global http-basic.backpackforlaravel.com TU_TOKEN TU_PASSWORD
+   composer install --no-dev --optimize-autoloader
+   php artisan key:generate           # solo la primera vez
+   php artisan migrate --force
+   php artisan db:seed --force        # solo la primera vez: administrador de prueba (ver abajo)
+   php artisan storage:link           # imágenes subidas (el enlace del repo apunta a una ruta de Sail)
+   php artisan basset:cache           # descarga los CSS/JS del panel de administración
+   php artisan config:cache && php artisan route:cache && php artisan view:cache
+   ```
+   Tras cada actualización: `git pull`, `composer install --no-dev -o`, `php artisan migrate --force`
+   y de nuevo los tres `*:cache`.
+7. **hPanel → Avanzado → Cron Jobs:** cada minuto
+   `/usr/bin/php /home/USUARIO/ruta/al/proyecto/artisan schedule:run`
+   (borra cada día los tokens de sesión caducados).
+8. **Copias de seguridad:** activa las de hPanel e incluye la base de datos y `storage/app/public` (imágenes).
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Notas:
+- Si `composer` no puede descargar Backpack PRO (error 402), la licencia no cubre versiones nuevas:
+  `composer install` usa la versión fijada en `composer.lock` (2.2.36), que sí cubre. No ejecutes
+  `composer update` en el servidor.
+- Si activas la CDN de Hostinger o Cloudflare delante de la API, configura los proxies de confianza
+  (`trustProxies` en `bootstrap/app.php`); si no, el límite de intentos de login se aplicaría a la IP de la CDN.
 
-## License
+## Tests
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+```
+
+Usan SQLite en memoria (necesita la extensión `pdo_sqlite`; la imagen de Sail ya la trae).
+Cubren la API pública, autenticación, comentarios y los permisos del panel por rol.
+
+## API
+
+Todas las rutas llevan el prefijo `/api`. Las marcadas con 🔒 requieren `Authorization: Bearer <token>`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/articles/main` | Últimas 10 noticias |
+| GET | `/articles/{id}` | Noticia con comentarios y respuestas |
+| GET | `/articles/category/{nombre}` | Noticias de una categoría |
+| GET | `/tags` | Categorías |
+| POST | `/user` | Registro (devuelve token). Límite: 10/hora por IP |
+| POST | `/login` | Inicio de sesión (devuelve token). Límite: 5/min por email+IP |
+| POST | `/logout` 🔒 | Revoca el token actual |
+| GET | `/user` 🔒 | Perfil propio |
+| PATCH | `/user` 🔒 | Actualizar perfil (nombre, email, contraseña, imagen `user_image_url`) |
+| GET/POST/DELETE | `/user/delete-request` 🔒 | Consultar / solicitar / cancelar la eliminación de la cuenta |
+| POST | `/comments` 🔒 | Comentar (`article_id`, `content`, `parent_id` opcional) |
+| PATCH | `/comments/{id}` 🔒 | Editar un comentario propio |
+| DELETE | `/comments/{id}` 🔒 | Borrar un comentario propio (y sus respuestas) |
+
+Las respuestas públicas nunca incluyen el email ni el rol de los usuarios.
+El HTML de las noticias se limpia (sin scripts, eventos ni iframes) al guardarlo y al servirlo.
+Los tokens caducan a los 7 días (`SANCTUM_EXPIRATION`).

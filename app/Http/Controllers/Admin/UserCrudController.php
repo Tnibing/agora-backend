@@ -253,7 +253,29 @@ class UserCrudController extends CrudController
 
     public function update()
     {
+        // This replaces Backpack's own update(), so the access check must be repeated here.
+        $this->crud->hasAccessOrFail('update');
+
         $request = $this->crud->validateRequest();
+
+        $userId = (int) $request->get($this->crud->model->getKeyName());
+
+        $target = $this->crud->model->findOrFail($userId);
+        $demoting = $request->input('role') !== RoleEnum::ADMIN->value;
+
+        // Never let an admin remove their own admin role and lock themselves out.
+        if ($demoting && $userId === backpack_user()->id) {
+            \Alert::error('No puedes quitarte a ti mismo el rol de administrador.')->flash();
+
+            return redirect()->back()->withInput();
+        }
+
+        // The site must always keep at least one administrator.
+        if ($demoting && $target->isLastAdmin()) {
+            \Alert::error('No se puede quitar el rol al último administrador.')->flash();
+
+            return redirect()->back()->withInput();
+        }
 
         $data = $request->except(['password', 'password_confirmation']);
 
@@ -266,6 +288,16 @@ class UserCrudController extends CrudController
         \Alert::success(trans('backpack::crud.update_success'))->flash();
 
         return $this->crud->performSaveAction($request->get($this->crud->model->getKeyName()));
+    }
+
+    public function destroy($id)
+    {
+        $this->crud->hasAccessOrFail('delete');
+
+        abort_if((int) $id === backpack_user()->id, 403, 'No puedes eliminar tu propia cuenta desde el panel.');
+        abort_if($this->crud->model->findOrFail($id)->isLastAdmin(), 403, 'No se puede eliminar al último administrador.');
+
+        return $this->crud->delete($id);
     }
 
     public function setupDeleteOperation()

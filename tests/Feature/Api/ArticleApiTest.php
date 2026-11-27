@@ -41,6 +41,23 @@ class ArticleApiTest extends TestCase
         $this->assertStringNotContainsString('javascript:', $stored);
     }
 
+    public function test_editor_formatting_survives_sanitizing(): void
+    {
+        // What CKEditor 5 (the admin editor) produces with every toolbar button.
+        $html = '<h2>H2</h2><h3>H3</h3><h4>H4</h4><p><strong>negrita</strong> <i>cursiva</i> <a href="https://example.com">enlace</a></p>'
+            . '<blockquote><p>cita</p></blockquote><ul><li>uno<ul><li>anidado</li></ul></li></ul><ol><li>primero</li></ol>'
+            . '<figure class="table"><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></figure>'
+            . '<figure class="media"><oembed url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"></oembed></figure>';
+
+        // Decoded: the sanitizer writes "=" inside attributes as "&#61;", which browsers read back.
+        $stored = html_entity_decode($this->makeArticle(null, ['content' => $html])->fresh()->content);
+
+        foreach (['<h2>', '<h3>', '<h4>', '<strong>', '<i>', '<a href="https://example.com"', '<blockquote>',
+                  '<ul>', '<ol>', '<table>', '<th>', '<td>', '<oembed url="https://www.youtube.com/watch?v=dQw4w9WgXcQ">'] as $tag) {
+            $this->assertStringContainsString($tag, $stored, "Lost: {$tag}");
+        }
+    }
+
     public function test_html_already_in_the_database_is_sanitized_on_output(): void
     {
         $article = $this->makeArticle();

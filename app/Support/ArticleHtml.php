@@ -34,6 +34,10 @@ class ArticleHtml
                 ->allowRelativeLinks()
                 ->allowRelativeMedias()
                 ->forceAttribute('a', 'rel', 'noopener noreferrer')
+                // Videos from the editor's "media embed" button are saved as
+                // <oembed url="...">. Browsers ignore this tag; the public site
+                // turns YouTube/Vimeo URLs into players (and only those).
+                ->allowElement('oembed', ['url'])
                 // The default (20 000 chars) is too short for long articles.
                 ->withMaxInputLength(1_000_000)
         );

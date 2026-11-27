@@ -15,6 +15,16 @@ use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
  */
 class ArticleCrudController extends CrudController
 {
+    /**
+     * CKEditor settings for the article text fields: the media button only
+     * offers the video sites the public website can play (YouTube, Vimeo).
+     */
+    private const EDITOR_OPTIONS = [
+        'mediaEmbed' => [
+            'removeProviders' => ['dailymotion', 'spotify', 'instagram', 'twitter', 'googleMaps', 'flickr', 'facebook'],
+        ],
+    ];
+
     use \Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\CreateOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation;
@@ -168,6 +178,7 @@ class ArticleCrudController extends CrudController
             'label' => 'Descripción',
             'type'  => 'wysiwyg',
             'elfinderOptions' => false,
+            'options' => self::EDITOR_OPTIONS,
             ])
         ;
 
@@ -188,6 +199,7 @@ class ArticleCrudController extends CrudController
             'label' => 'Contenido',
             'type'  => 'wysiwyg',
             'elfinderOptions' => false,
+            'options' => self::EDITOR_OPTIONS,
             ])
         ;
 
@@ -245,6 +257,7 @@ class ArticleCrudController extends CrudController
             'label' => 'Descripción',
             'type'  => 'wysiwyg',
             'elfinderOptions' => false,
+            'options' => self::EDITOR_OPTIONS,
             ])
         ;
 
@@ -265,6 +278,7 @@ class ArticleCrudController extends CrudController
             'label' => 'Contenido',
             'type'  => 'wysiwyg',
             'elfinderOptions' => false,
+            'options' => self::EDITOR_OPTIONS,
             ])
         ;
 
